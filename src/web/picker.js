@@ -66,6 +66,15 @@ function initPicker() {
   var pickerMruLabel = pickerEl.querySelector('.picker-label-mru');
   var pickerListLabel = pickerEl.querySelector('.picker-label-list');
   var pickerApplyBtn = pickerEl.querySelector('.picker-apply');
+  var pickerBox = pickerEl.querySelector('.picker-box');
+  pickerBox.tabIndex = -1; // focusable by script (see openPicker), not by Tab
+  // Was the last input a touch (or pen) rather than the mouse or keyboard?
+  // Then an opening picker doesn't focus its filter box: on a phone that would
+  // pop up the on-screen keyboard over half the list. Tracked in the capture
+  // phase, so it's up to date before any handler opens the picker.
+  var touchInput = false;
+  window.addEventListener('pointerdown', function (e) { touchInput = e.pointerType !== 'mouse'; }, true);
+  window.addEventListener('keydown', function () { touchInput = false; }, true);
   var pickerOpen = false;
   var pickerMode = null;    // 'tags' | 'move' | 'goto' while open
   var pickerPhotos = null;  // the PhotoSummaries the open picker edits (≥ 1; none for 'goto')
@@ -175,7 +184,13 @@ function initPicker() {
         applyPickerFilter();
       }).catch(fail);
     }
-    pickerFilter.focus();
+    // Ready to type a filter — except when opened by a tap: then the dialog
+    // box takes the focus instead (keeping keys in the picker, Esc closing
+    // it) without summoning the on-screen keyboard. Tapping the filter box
+    // brings that up when wanted, and typing on a hardware keyboard moves
+    // into it (the keydown handler below).
+    if (touchInput) pickerBox.focus({ preventScroll: true });
+    else pickerFilter.focus();
   }
   function closePicker() {
     pickerOpen = false;
@@ -655,6 +670,13 @@ function initPicker() {
   pickerEl.addEventListener('keydown', function (e) {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); closePicker(); return; }
+    // A printable key (other than Space, the checkbox toggle) off the filter
+    // — on a row, a button, or the box itself — moves the focus into the
+    // filter, where the character then lands: typing always filters.
+    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      pickerFilter.focus();
+      return;
+    }
     if (e.target.closest('button')) return; // Enter on Cancel/Apply = native click
     if (e.key === 'Enter') {
       e.preventDefault();

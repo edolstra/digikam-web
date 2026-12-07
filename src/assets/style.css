@@ -363,6 +363,8 @@ body > #picker { background: rgba(0, 0, 0, 0.45); }
                       padding: 0.6rem 0.85rem; border-radius: 6px;
                       background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 0.9rem;
                       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); }
+/* Focused (by script) when a tap opened the picker; no ring for that. */
+#picker .picker-box:focus { outline: none; }
 body > #picker .picker-box { background: rgba(20, 20, 20, 0.95); border: 1px solid #444; }
 /* Tags mode, several items: how many have a tag that only some have ("2/5"). */
 #picker .picker-count { color: #999; font-size: 0.8em; margin-left: 0.4rem; }

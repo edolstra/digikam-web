@@ -34,6 +34,14 @@ for (const act of ['tags', 'move']) {
     // Still open once the tap's synthetic click has come and gone.
     await page.waitForTimeout(500);
     await expect(picker).toHaveClass(OPEN);
+    // Opened by a tap, the filter box isn't focused (no on-screen keyboard
+    // popping up); typing on a hardware keyboard still goes into it.
+    const filter = page.locator('#picker-filter');
+    await expect(filter).not.toBeFocused();
+    await expect(picker.locator('.picker-box')).toBeFocused();
+    await page.keyboard.type('xy');
+    await expect(filter).toBeFocused();
+    await expect(filter).toHaveValue('xy');
     // A tap on the backdrop still dismisses it.
     await page.touchscreen.tap(5, 5);
     await expect(picker).not.toHaveClass(OPEN);
