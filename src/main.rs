@@ -110,7 +110,7 @@ async fn main() -> Result<()> {
 /// `/api`, the SPA shell + static assets at the root, the `/random` redirect, and
 /// the request-logging `TraceLayer`. Shared by `main` and the integration tests.
 pub(crate) fn build_router(state: AppState) -> Router {
-    use handlers::{bookmarks, browse, detail, media, trash, write};
+    use handlers::{albums, bookmarks, browse, detail, media, trash, write};
 
     let api = Router::new()
         .route("/health", get(handlers::health))
@@ -128,7 +128,11 @@ pub(crate) fn build_router(state: AppState) -> Router {
         .route("/photos/{id}/file", get(media::get_photo_file))
         .route("/photos/{id}/reverse-search", get(media::reverse_search))
         .route("/photos/{id}/thumbnail", get(media::get_photo_thumbnail))
-        .route("/albums", get(browse::list_albums))
+        .route(
+            "/albums",
+            get(browse::list_albums).post(albums::create_album),
+        )
+        .route("/albums/{id}", axum::routing::delete(albums::delete_album))
         .route("/subalbums", get(browse::list_subalbums))
         .route("/tags", get(browse::list_tags))
         .route(

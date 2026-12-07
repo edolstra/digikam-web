@@ -177,14 +177,18 @@ function buildGrid(host, token) {
 
 // Fill `#subalbums` from /api/subalbums for the current album + filters (an empty
 // album lists the roots). Each tile is the cover image (lazy thumbnail pipeline)
-// with the bold name + count overlaid, linking to that sub-album.
+// with the bold name + count overlaid, linking to that sub-album. Inside a
+// collection, a last + tile creates a new sub-album (albums.js) — so the grid
+// shows even in an album without sub-albums. It's a button, not an `a.album`,
+// so keyboard navigation (GRID_SEL) passes it by.
 function buildSubalbums(host, token) {
   return fetch('/api/subalbums?' + apiParams().toString())
     .then(function (r) { return r.json(); })
     .then(function (subs) {
       if (token !== renderToken) return;
       host.textContent = '';
-      if (!subs.length) return;
+      var canCreate = state.album.length > 0;
+      if (!subs.length && !canCreate) return;
       var wrap = document.createElement('div');
       wrap.className = 'albums';
       subs.forEach(function (s) {
@@ -216,6 +220,22 @@ function buildSubalbums(host, token) {
         a.appendChild(cap);
         wrap.appendChild(a);
       });
+      if (canCreate) {
+        var add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'album-new';
+        add.title = 'New sub-album';
+        add.setAttribute('aria-label', 'New sub-album');
+        var plus = document.createElement('span');
+        plus.className = 'plus';
+        plus.textContent = '+';
+        var cap = document.createElement('span');
+        cap.className = 'caption-new';
+        cap.textContent = 'New album';
+        add.append(plus, cap);
+        add.addEventListener('click', createSubalbum);
+        wrap.appendChild(add);
+      }
       host.appendChild(wrap);
       initSubalbumCollapse(wrap, subs.length);
     })

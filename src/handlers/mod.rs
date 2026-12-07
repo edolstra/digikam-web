@@ -1,7 +1,8 @@
 //! The HTTP handlers, split by area: listing/browsing ([`browse`]), photo detail
-//! ([`detail`]), the write endpoint ([`write`](mod@write)), original/thumbnail/reverse-search
-//! serving ([`media`]), and bookmarks ([`bookmarks`]). This module holds the
-//! plumbing they share.
+//! ([`detail`]), the write endpoints ([`write`](mod@write) for PATCH, [`trash`],
+//! and album creation in [`albums`]), original/thumbnail/reverse-search serving
+//! ([`media`]), and bookmarks ([`bookmarks`]). This module holds the plumbing
+//! they share.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -14,6 +15,7 @@ use serde_json::json;
 use crate::db::{image_abs_path, AlbumRoot, AppState, PooledConn};
 use crate::error::{AppError, AppResult};
 
+pub mod albums;
 pub mod bookmarks;
 pub mod browse;
 pub mod detail;

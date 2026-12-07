@@ -145,7 +145,7 @@ pub fn media_filter_sql(include_images: bool, include_video: bool) -> &'static s
 }
 
 /// Escape `%`, `_` and `\` for use in a `LIKE ... ESCAPE '\'` pattern.
-fn escape_like(s: &str) -> String {
+pub(crate) fn escape_like(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         if matches!(c, '%' | '_' | '\\') {
@@ -243,7 +243,7 @@ pub fn album_segments(path: &str) -> Vec<String> {
 /// Split album segments into the root `label` and the album's `relativePath`
 /// (`None` for a collection's root album, else `Some("/seg/seg")`). Returns
 /// `None` when there are no segments (the virtual root).
-fn album_root_and_rel(album: &[String]) -> Option<(&str, Option<String>)> {
+pub(crate) fn album_root_and_rel(album: &[String]) -> Option<(&str, Option<String>)> {
     let (label, rest) = album.split_first()?;
     let rel = (!rest.is_empty()).then(|| format!("/{}", rest.join("/")));
     Some((label.as_str(), rel))

@@ -697,6 +697,9 @@ function initPicker() {
   pickerEl.querySelector('.picker-cancel').addEventListener('click', closePicker);
 
   PICKER = {
+    // An album was created (albums.js): put it at the top of the recently
+    // used albums, for Move / Go to album.
+    albumUsed: function (id, path) { albumMru.used([id], [path]); },
     isOpen: function () { return pickerOpen; },
     open: openPicker,
     close: closePicker,

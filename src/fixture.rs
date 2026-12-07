@@ -89,7 +89,9 @@ pub fn seed_main(conn: &Connection, root_base: &str) {
         "CREATE TABLE AlbumRoots(id INTEGER PRIMARY KEY, label TEXT, identifier TEXT, specificPath TEXT);
          -- The UNIQUE constraints are Digikam's own (so the tests see the same
          -- conflicts a real collection would raise).
-         CREATE TABLE Albums(id INTEGER PRIMARY KEY, albumRoot INTEGER, relativePath TEXT,
+         CREATE TABLE Albums(id INTEGER PRIMARY KEY, albumRoot INTEGER NOT NULL,
+                             relativePath TEXT NOT NULL, date DATE, caption TEXT,
+                             collection TEXT, icon INTEGER, modificationDate DATETIME,
                              UNIQUE (albumRoot, relativePath));
          CREATE TABLE Images(id INTEGER PRIMARY KEY, album INTEGER, name TEXT, status INTEGER,
                              fileSize INTEGER, uniqueHash TEXT, modificationDate TEXT, category INTEGER,

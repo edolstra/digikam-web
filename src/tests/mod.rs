@@ -13,6 +13,7 @@
 //! plain `:memory:` DB is private per connection, so seeded rows would be invisible.
 //! A temp file (seeded by a direct connection, then reopened by the pool) avoids that.
 
+mod albums;
 mod bookmarks;
 mod files;
 mod moving;

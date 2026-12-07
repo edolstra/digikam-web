@@ -180,6 +180,8 @@ const SCRIPT: &str = concat!(
     "\n",
     include_str!("web/trash.js"),
     "\n",
+    include_str!("web/albums.js"),
+    "\n",
     include_str!("web/lightbox.js"),
     "\n",
     include_str!("web/lightbox-info.js"),
