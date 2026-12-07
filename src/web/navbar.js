@@ -22,6 +22,9 @@ function renderNavbar() {
     crumb.appendChild(a);
   });
   document.querySelector('.crumb').replaceChildren(crumb);
+  // New sub-album (initGotoButton) only inside a collection.
+  var add = document.querySelector('.newalbum-btn');
+  if (add) add.hidden = !state.album.length;
 
   document.title = state.album.length ? '/' + state.album.join('/') : 'Photos';
 }
@@ -192,24 +195,38 @@ function initFilterMenu() {
   wireDropdown(host, dd, btn);
 }
 
-// The Go to album button: a folder-with-magnifier icon just left of the funnel
-// (the static `.goto` span) — the pointer / touch way into the picker's goto
-// mode, which is `g` from the keyboard (main.js).
-var GOTO_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" ' +
-  'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-  '<path d="M11 19H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v3"/>' +
+// The album buttons, just left of the funnel (the static `.goto` span):
+// - New sub-album, a folder-with-plus icon: asks for a name and creates a
+//   sub-album of the current album (createSubalbum, albums.js). Hidden at the
+//   virtual top level, where collections can't be created (renderNavbar).
+// - Go to album, a folder-with-magnifier icon: the pointer / touch way into
+//   the picker's goto mode, which is `g` from the keyboard (main.js).
+var FOLDER_PATH = '<path d="M11 19H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v3"/>';
+var SVG_OPEN = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" ' +
+  'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+var GOTO_SVG = SVG_OPEN + FOLDER_PATH +
   '<circle cx="16.5" cy="15.5" r="3"/><path d="M18.7 17.7 21.5 20.5"/></svg>';
+var NEWALBUM_SVG = SVG_OPEN + FOLDER_PATH +
+  '<path d="M17.5 12.5v7M14 16h7"/></svg>';
 function initGotoButton() {
   var host = document.querySelector('.goto');
   if (!host) return;
-  var btn = document.createElement('button');
-  btn.className = 'goto-btn';
-  btn.type = 'button';
-  btn.title = 'Go to album (g)';
-  btn.setAttribute('aria-label', 'Go to album');
-  btn.innerHTML = GOTO_SVG;
-  btn.addEventListener('click', function () { PICKER.open('goto'); });
-  host.appendChild(btn);
+  function button(cls, title, label, svg, onClick) {
+    var btn = document.createElement('button');
+    btn.className = cls;
+    btn.type = 'button';
+    btn.title = title;
+    btn.setAttribute('aria-label', label);
+    btn.innerHTML = svg;
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+  var add = button('newalbum-btn', 'New sub-album', 'New sub-album', NEWALBUM_SVG, createSubalbum);
+  add.hidden = !state.album.length;
+  host.append(
+    add,
+    button('goto-btn', 'Go to album (g)', 'Go to album', GOTO_SVG, function () { PICKER.open('goto'); })
+  );
 }
 
 // The Bookmarks menu: a hamburger (☰) at the navbar's far left (the static

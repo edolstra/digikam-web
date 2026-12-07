@@ -1,4 +1,4 @@
-// Creating sub-albums: the + tile at the end of the sub-album grid. Fixture
+// Creating sub-albums: the navbar's New sub-album button. Fixture
 // (src/fixture.rs): /Collection/Animals has the sub-album Cats. Every test
 // removes what it created, as the server is shared by the whole suite.
 const fs = require('fs');
@@ -21,11 +21,11 @@ async function albumPaths(request) {
   return (await r.json()).map((a) => a.path);
 }
 
-test('the + tile creates a sub-album and opens it; u removes it again', async ({ page, request }) => {
+test('the navbar button creates a sub-album and opens it; u removes it again', async ({ page, request }) => {
   await page.goto(ALBUM);
   await expect(page.locator('#item-Cats')).toBeVisible();
-  const add = page.locator('#subalbums .albums > :last-child');
-  await expect(add).toHaveClass(/\balbum-new\b/);
+  const add = page.locator('.navbar .newalbum-btn');
+  await expect(add).toBeVisible();
 
   await add.click();
   const dlg = page.locator('#confirm');
@@ -48,8 +48,9 @@ test('the + tile creates a sub-album and opens it; u removes it again', async ({
   await expect(page).toHaveURL(/\/photos\/Collection\/Animals\/Birds$/);
   await expect(page.locator('#toast')).toHaveText('created album /Collection/Animals/Birds');
   await expect(page.locator('#photos')).toContainText('No photos or videos in this album.');
-  // Its own sub-album grid is just the + tile.
-  await expect(page.locator('#subalbums .albums > *')).toHaveCount(1);
+  // No sub-albums of its own; the button is still there for one.
+  await expect(page.locator('#subalbums .albums')).toHaveCount(0);
+  await expect(add).toBeVisible();
   expect(await albumPaths(request)).toContain('/Collection/Animals/Birds');
   await shot(page, 'album-new-created');
 
@@ -71,7 +72,7 @@ test('the + tile creates a sub-album and opens it; u removes it again', async ({
 test('an existing name is refused; Cancel creates nothing', async ({ page, request }) => {
   await page.goto(ALBUM);
   await expect(page.locator('#item-Cats')).toBeVisible();
-  const add = page.locator('#subalbums .album-new');
+  const add = page.locator('.navbar .newalbum-btn');
   const before = await albumPaths(request);
 
   await add.click();
@@ -88,8 +89,12 @@ test('an existing name is refused; Cancel creates nothing', async ({ page, reque
   expect(await albumPaths(request)).toEqual(before);
 });
 
-test('no + at the top level (collections are not created here)', async ({ page }) => {
+test('no New sub-album button at the top level (collections are not created here)', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#subalbums .album').first()).toBeVisible();
-  await expect(page.locator('#subalbums .album-new')).toHaveCount(0);
+  await expect(page.locator('.navbar .newalbum-btn')).toBeHidden();
+  // It comes back on entering a collection.
+  await page.locator('#subalbums .album').first().click();
+  await expect(page).toHaveURL(/\/photos\/Collection$/);
+  await expect(page.locator('.navbar .newalbum-btn')).toBeVisible();
 });

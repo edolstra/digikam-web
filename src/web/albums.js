@@ -1,5 +1,5 @@
 // ===== New sub-album =========================================================
-// The + tile at the end of the sub-album grid (grid.js) asks for a name and
+// The navbar's New sub-album button (navbar.js) asks for a name and
 // creates that sub-album of the current album (POST /api/albums: a folder on
 // disk plus Digikam's album row), then opens it — the grid only lists albums
 // with something in them, so a new, empty one wouldn't show there. It's also
