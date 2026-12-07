@@ -124,8 +124,13 @@ test('the Yandex search asks first, in the lightbox', async ({ page, context }) 
 
 test('Delete in the grid trashes the keyboard-selected item', async ({ page, request }) => {
   await page.goto(ALBUM);
+  // The grid renders after the page load (fetched): wait for it before
+  // sending keys, or they land on a half-built page.
+  await expect(page.locator('#item-Cats')).toBeVisible();
+  await expect(page.locator('#item-100')).toBeVisible();
   // Home selects the first item (the Cats sub-album), → the first photo.
   await page.keyboard.press('Home');
+  await expect(page.locator('#item-Cats')).toHaveClass(SELECTED);
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#item-100')).toHaveClass(SELECTED);
 
