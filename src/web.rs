@@ -166,6 +166,8 @@ const SCRIPT: &str = concat!(
     "\n",
     include_str!("web/undo.js"),
     "\n",
+    include_str!("web/confirm.js"),
+    "\n",
     include_str!("web/navbar.js"),
     "\n",
     include_str!("web/thumbnails.js"),

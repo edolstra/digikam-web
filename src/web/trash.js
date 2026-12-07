@@ -27,7 +27,12 @@ function trashPhotos(photos) {
   var msg = photos.length === 1
     ? 'Move "' + photos[0].name + '" to the trash?'
     : 'Move ' + photos.length + ' items to the trash?';
-  if (!LB.confirm(msg)) return;
+  confirmDialog(msg, 'Move to trash').then(function (ok) {
+    if (ok) trashConfirmed(photos);
+  });
+}
+
+function trashConfirmed(photos) {
   runPool(photos.map(function (p) {
     return function () { return trashRequest(p.id, false); };
   }), 4).then(function (res) {

@@ -28,14 +28,19 @@ async function longPress(page, selector) {
   await page.mouse.up();
 }
 
-// Answer the next confirm() (accept or dismiss), recording its message.
-function answerDialog(page, accept) {
-  const seen = { message: null };
-  page.once('dialog', async (d) => {
-    seen.message = d.message();
-    if (accept) await d.accept(); else await d.dismiss();
-  });
-  return seen;
+// Answer the open confirmation dialog (confirm.js) by clicking OK or Cancel;
+// returns its message.
+async function answerConfirm(page, accept) {
+  const dlg = page.locator('#confirm');
+  await expect(dlg).toBeVisible();
+  const message = await dlg.locator('.confirm-text').textContent();
+  await dlg.locator(accept ? '.confirm-ok' : '.confirm-cancel').click();
+  await expect(dlg).toHaveCount(0);
+  return message;
+}
+
+function fullscreenId(page) {
+  return page.evaluate(() => document.fullscreenElement && document.fullscreenElement.id);
 }
 
 async function status(request, id) {
@@ -50,16 +55,20 @@ test('Delete in the lightbox trashes the item, shows the next one; u restores it
   const lb = page.locator('#lightbox');
   const img = page.locator('#lb-img');
   await expect(lb).toHaveClass(OPEN);
-  await expect
-    .poll(() => page.evaluate(() => document.fullscreenElement && document.fullscreenElement.id))
-    .toBe('lightbox');
+  await expect.poll(() => fullscreenId(page)).toBe('lightbox');
 
-  const dialog = answerDialog(page, true);
+  // The confirmation shows inside the fullscreen lightbox; Enter confirms.
   await page.keyboard.press('Delete');
+  const dlg = page.locator('#lightbox #confirm');
+  await expect(dlg).toBeVisible();
+  await expect(dlg.locator('.confirm-text')).toHaveText('Move "img001.jpg" to the trash?');
+  await shot(page, 'trash-confirm');
+  await page.keyboard.press('Enter');
   await expect(page.locator('#toast')).toHaveText('moved img001.jpg to the trash');
-  expect(dialog.message).toBe('Move "img001.jpg" to the trash?');
-  // The confirm dialog didn't cost the lightbox: it's on the next item.
+  await expect(dlg).toHaveCount(0);
+  // Still fullscreen, on the next item.
   await expect(lb).toHaveClass(OPEN);
+  expect(await fullscreenId(page)).toBe('lightbox');
   await expect(img).toHaveAttribute('src', /\/api\/photos\/107\/file$/);
   await expect(page.locator('#lightbox .prev')).toBeDisabled();
   await shot(page, 'trash-lightbox-next');
@@ -81,14 +90,36 @@ test('Delete in the lightbox trashes the item, shows the next one; u restores it
 test('the lightbox 🗑 button asks first; declining changes nothing', async ({ page, request }) => {
   await page.goto(ALBUM);
   await page.locator('#item-100').click();
+  const lb = page.locator('#lightbox');
+  await expect.poll(() => fullscreenId(page)).toBe('lightbox');
   await page.mouse.move(10, 10); // reveal the controls
-  const dialog = answerDialog(page, false);
   await page.locator('#lightbox .lb-act-trash').click();
-  await expect.poll(() => dialog.message).toBe('Move "img001.jpg" to the trash?');
-  await expect(page.locator('#lightbox')).toHaveClass(OPEN);
+  expect(await answerConfirm(page, false)).toBe('Move "img001.jpg" to the trash?');
+  await expect(lb).toHaveClass(OPEN);
+  await expect(page.locator('#lb-img')).toHaveAttribute('src', /\/api\/photos\/100\/file$/);
+
+  // Esc (in fullscreen: the browser's exit) declines too, without also
+  // dismissing the lightbox; so do the keys a dialog doesn't use.
+  await page.keyboard.press('Delete');
+  await expect(page.locator('#confirm')).toBeVisible();
+  await page.keyboard.press('ArrowRight'); // moves between the buttons, not the photos
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#confirm')).toHaveCount(0);
+  await expect(lb).toHaveClass(OPEN);
   await expect(page.locator('#lb-img')).toHaveAttribute('src', /\/api\/photos\/100\/file$/);
   expect(await status(request, 100)).toBe(200);
   await expect(page.locator('#item-100')).not.toHaveClass(TRASHED);
+});
+
+test('the Yandex search asks first, in the lightbox', async ({ page, context }) => {
+  await page.goto(ALBUM);
+  await page.locator('#item-100').click();
+  await page.mouse.move(10, 10);
+  await page.locator('#lightbox .lb-act-yandex').click();
+  const message = await answerConfirm(page, false);
+  expect(message).toContain('uploaded to Yandex');
+  expect(context.pages()).toHaveLength(1); // no tab opened
+  await expect(page.locator('#lightbox')).toHaveClass(OPEN);
 });
 
 test('Delete in the grid trashes the keyboard-selected item', async ({ page, request }) => {
@@ -98,8 +129,8 @@ test('Delete in the grid trashes the keyboard-selected item', async ({ page, req
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#item-100')).toHaveClass(SELECTED);
 
-  answerDialog(page, true);
   await page.keyboard.press('Delete');
+  await answerConfirm(page, true);
   await expect(page.locator('#toast')).toHaveText('moved img001.jpg to the trash');
   await expect(page.locator('#item-100')).toHaveClass(TRASHED);
   // Its day (heading + row) is gone with it; the selection moved on.
@@ -124,10 +155,9 @@ test('trashing several items in selection mode, and undoing it', async ({ page, 
   await page.locator('#item-107 .check').click();
   await expect(page.locator('.sel-count')).toHaveText('2 selected');
 
-  const dialog = answerDialog(page, true);
   await page.locator('.sel-trash').click();
+  expect(await answerConfirm(page, true)).toBe('Move 2 items to the trash?');
   await expect(page.locator('#toast')).toHaveText('moved 2 items to the trash');
-  expect(dialog.message).toBe('Move 2 items to the trash?');
   await expect(page.locator('#item-100')).toHaveClass(TRASHED);
   await expect(page.locator('#item-107')).toHaveClass(TRASHED);
   // Still in selection mode, with nothing checked; the grid is empty.

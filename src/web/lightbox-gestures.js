@@ -88,10 +88,10 @@ function initLightboxGestures(core) {
   }, { passive: false });
 
   lb.addEventListener('touchend', function (e) {
-    // Touches ending on the picker / the slideshow settings modal are left
+    // Touches ending on the picker / a confirmation / the slideshow settings modal are left
     // entirely to native behavior: taps click checkboxes/rows/buttons/inputs,
     // drags scroll the list (touch-action: pan-y).
-    if (e.target.closest('#picker') || e.target.closest('#lb-slideshow')) return;
+    if (e.target.closest('#picker, #confirm, #lb-slideshow')) return;
     lastTouch = e.timeStamp; // suppress the ghost mouse events that follow a tap
     // A finger lifted but others remain: if a pinch dropped to one finger and
     // we're still zoomed, continue as a pan from that finger.
@@ -181,7 +181,7 @@ function initLightboxGestures(core) {
   lb.addEventListener('wheel', function (e) {
     // Let the picker's list scroll natively (and a wheel over the slideshow
     // settings' number box adjust it) instead of flipping photos.
-    if (e.target.closest('#picker') || e.target.closest('#lb-slideshow')) return;
+    if (e.target.closest('#picker, #confirm, #lb-slideshow')) return;
     if (!e.deltaY) return; // ignore purely-horizontal scroll
     e.preventDefault();
     if (e.ctrlKey) {

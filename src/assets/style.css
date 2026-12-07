@@ -324,6 +324,23 @@ body.modal-open { overflow: hidden; }
          opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
 #toast.show { opacity: 1; }
 #toast.failed { color: #f66; }
+/* Confirmation dialog (confirm.js): a backdrop (a click on it declines) around
+   a small box with the question and Cancel / OK. Styled like the picker; above
+   it, below the toast. Hosted in the lightbox while that's fullscreen. */
+#confirm { position: fixed; inset: 0; z-index: 1060; }
+body > #confirm { background: rgba(0, 0, 0, 0.45); }
+#confirm .confirm-box { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+                        width: min(92vw, 24rem); box-sizing: border-box;
+                        padding: 0.85rem 1rem 0.75rem; border-radius: 6px;
+                        background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 0.95rem;
+                        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); }
+body > #confirm .confirm-box { background: rgba(20, 20, 20, 0.95); border: 1px solid #444; }
+#confirm .confirm-text { margin: 0 0 0.8rem; white-space: pre-line; overflow-wrap: anywhere; }
+#confirm .confirm-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
+#confirm button { padding: 0.3rem 0.9rem; border-radius: 5px; border: 1px solid #555;
+                  background: #222; color: #ddd; font: inherit; cursor: pointer; }
+#confirm .confirm-ok { background: #f5c518; border-color: #f5c518; color: #000; text-shadow: none; }
+#confirm button:focus-visible { outline: 2px solid #6cf; outline-offset: 2px; }
 /* Picker modal (`t` = tags, `v` = move to album; picker.js): a full-screen
    backdrop (`#picker`, shown via `.open`; a click on it discards the modal)
    around the dialog box — scrollable tree, MRU, quick filter, Cancel(/Apply in

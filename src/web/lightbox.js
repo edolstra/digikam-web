@@ -116,18 +116,6 @@ function initLightbox() {
     }
   }
 
-  // A native confirm() for an action taken in the lightbox (trash.js). Browsers
-  // drop fullscreen to show the dialog, and the fullscreenchange handler below
-  // would take that for an Esc and dismiss the lightbox; `dialogAt` tells it
-  // not to (it re-enters fullscreen instead, if it still can).
-  var dialogAt = 0;
-  function confirmDialog(msg) {
-    var fs = !!document.fullscreenElement;
-    var ok = confirm(msg);
-    if (fs) dialogAt = Date.now();
-    return ok;
-  }
-
   // The close/nav controls start hidden (open() adds `.idle`); a mouse/pen move
   // or a tap reveals them, after which they auto-hide again after 2s of
   // inactivity. Keyboard navigation and swipes deliberately do NOT reveal them.
@@ -182,8 +170,11 @@ function initLightbox() {
   function yandexSearch() {
     var it = items[idx];
     if (!it || it.video || !it.photo) return;
-    if (!confirm('Reverse image search this photo on Yandex?\nThe image will be uploaded to Yandex.')) return;
-    window.open('/api/photos/' + it.photo.id + '/reverse-search?engine=yandex', '_blank', 'noopener');
+    var id = it.photo.id;
+    confirmDialog('Reverse image search this photo on Yandex?\nThe image will be uploaded to Yandex.', 'Search')
+      .then(function (ok) {
+        if (ok) window.open('/api/photos/' + id + '/reverse-search?engine=yandex', '_blank', 'noopener');
+      });
   }
 
   // Copy `text` to the clipboard, flashing `btn` (`.copied` + `flashLabel`,
@@ -412,17 +403,12 @@ function initLightbox() {
   document.addEventListener('fullscreenchange', function () {
     if (document.fullscreenElement || !isOpen()) return;
     if (fsToggling) { fsToggling = false; return; }
-    // Dropped for a confirm() (see confirmDialog), not by the user: get it back
-    // (allowed while the gesture that led to the dialog is still recent). The
-    // exit's event arrives right after the dialog closes; one shot, so a
-    // browser that kept fullscreen doesn't make a later Esc re-enter it.
-    // (Not covered by the e2e suite: headless Chromium keeps fullscreen.)
-    if (Date.now() - dialogAt < 1000) { dialogAt = 0; enterFullscreen(); return; }
     setTimeout(function () {
       if (isOpen() && !document.fullscreenElement && !document.hidden && document.hasFocus()) {
         // In fullscreen the browser swallows the Esc keydown to exit; that Esc
-        // lands here. With the picker / slideshow settings open it means
-        // "close that", not "dismiss the lightbox".
+        // lands here. With a confirmation, the picker or the slideshow
+        // settings open it means "close that", not "dismiss the lightbox".
+        if (CONFIRM) { CONFIRM.cancel(); return; }
         if (picker.isOpen()) { picker.close(); return; }
         if (slideshow.panelOpen()) { slideshow.setPanel(false); return; }
         close();
@@ -643,11 +629,10 @@ function initLightbox() {
   // made from the grid or by an undo) — re-render the info panel if it shows it.
   // `jumpToAlbum(url)`: close the lightbox and go to that album (the picker's
   // Go to album, while the lightbox is open). `itemsChanged()`: grid items were
-  // trashed or restored. `confirm(msg)`: a confirm() that doesn't cost the
-  // lightbox its fullscreen (usable whether or not it's open).
+  // trashed or restored.
   LB = {
     isOpen: isOpen, dismiss: dismiss, refresh: refresh, autoplay: autoplay,
-    jumpToAlbum: jumpToAlbum, itemsChanged: itemsChanged, confirm: confirmDialog,
+    jumpToAlbum: jumpToAlbum, itemsChanged: itemsChanged,
     photoChanged: function (id) { info.renderIfShowing(id); }
   };
 }
