@@ -19,6 +19,7 @@ mod moving;
 mod rating;
 mod read;
 mod tagging;
+mod trash;
 
 use std::sync::Arc;
 

@@ -4,8 +4,10 @@
 // tile carries the item's id (`item-<id>`: keyboard-nav target + URL fragment),
 // the media URL for the lightbox (`data-src`), and its PhotoSummary (`_photo`,
 // for the lightbox info panel and the picker); the inner `img.thumb` is what
-// the thumbnail pipeline paints.
-var TILE_SEL = '.grid > .tile';
+// the thumbnail pipeline paints. A trashed item's tile stays in the DOM, hidden
+// (`.trashed`, see setTilesTrashed) — excluded here, so the lightbox, keyboard
+// navigation and selection mode all skip it.
+var TILE_SEL = '.grid > .tile:not(.trashed)';
 
 // The current grid's PhotoSummaries by id — the same objects as the tiles'
 // `_photo`s and the lightbox items' `photo`s — so a change applied by id (a
@@ -14,6 +16,46 @@ var TILE_SEL = '.grid > .tile';
 // tile's `item-<name>` id can clash with a photo's `item-<id>`).
 var gridPhotos = {};
 var gridTiles = {};
+// Whether the current grid's listing was cut off (`incomplete`), for its count.
+var gridIncomplete = false;
+
+// The "N photo(s) or video(s)" line above the grid, counting the visible tiles.
+function renderGridCount() {
+  var el = document.querySelector('#photos > .count');
+  if (el) {
+    el.textContent = document.querySelectorAll(TILE_SEL).length +
+      (gridIncomplete ? '+' : '') + ' photo(s) or video(s)';
+  }
+}
+
+// Hide (`trashed` true) or unhide the tiles of the photos `ids` — those in the
+// current grid; others (e.g. after navigating away) are ignored. A day group
+// left with no visible tile is hidden along with its heading, and the count
+// follows. A keyboard selection on a tile being hidden moves to the next
+// visible item (or the previous one, at the end). The lightbox and selection
+// mode are told separately (trash.js).
+function setTilesTrashed(ids, trashed) {
+  var ts = ids.map(function (id) { return gridTiles[id]; }).filter(Boolean);
+  if (!ts.length) return;
+  if (trashed && selected && ts.indexOf(selected) !== -1) {
+    var all = navItems();
+    var i = all.indexOf(selected);
+    var keep = function (el) { return ts.indexOf(el) === -1; };
+    var after = all.slice(i + 1).filter(keep), before = all.slice(0, i).filter(keep);
+    setSelected(after[0] || before[before.length - 1] || null);
+    if (selected) syncSelectionHash();
+    else history.replaceState(history.state, '', location.pathname + location.search);
+  }
+  ts.forEach(function (t) { t.classList.toggle('trashed', trashed); });
+  ts.forEach(function (t) {
+    var grid = t.parentNode;
+    var empty = !grid.querySelector(TILE_SEL);
+    grid.classList.toggle('trashed-group', empty);
+    var h2 = grid.previousElementSibling;
+    if (h2 && h2.tagName === 'H2') h2.classList.toggle('trashed-group', empty);
+  });
+  renderGridCount();
+}
 
 // A tile's rating badge: one ★ per star, bottom center; empty when unrated
 // (or rated 0).
@@ -79,6 +121,7 @@ function buildGrid(host, token) {
       host.textContent = '';
       gridPhotos = {};
       gridTiles = {};
+      gridIncomplete = !!page.incomplete;
       if (!page.items.length) {
         // A real album with no direct photos gets a note; the virtual root just
         // shows its sub-albums, with no message.

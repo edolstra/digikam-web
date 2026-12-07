@@ -18,6 +18,7 @@ pub mod bookmarks;
 pub mod browse;
 pub mod detail;
 pub mod media;
+pub mod trash;
 pub mod write;
 
 /// Digikam's internal tag root (`_Digikam_Internal_Tags_`). Its subtree holds the
@@ -84,6 +85,17 @@ fn load_image(conn: &PooledConn, id: i64) -> AppResult<ImageRow> {
 /// The 404 for a photo id that doesn't exist or isn't visible.
 fn photo_not_found(id: i64) -> AppError {
     AppError::NotFound(format!("photo {id} not found"))
+}
+
+/// The 403 for a write endpoint on a server started without `--allow-writes`.
+fn require_writes(state: &AppState) -> AppResult<()> {
+    if state.allow_writes {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden(
+            "writes are disabled; start the server with --allow-writes".into(),
+        ))
+    }
 }
 
 /// Run a blocking database closure on the blocking thread pool.

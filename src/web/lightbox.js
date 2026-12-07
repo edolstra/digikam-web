@@ -94,6 +94,40 @@ function initLightbox() {
     bag = []; trail = []; // indices changed -> drop the stale permutation + trail
   }
 
+  // Items were hidden from or brought back into the grid (trash / its undo,
+  // trash.js): recompute the item list, staying on the current item while
+  // it's still there. If it's gone, show the one that took its place (the next
+  // one; the new last one at the end), or close when nothing is left. (A
+  // running shuffle starts a fresh permutation — the indices changed.)
+  function itemsChanged() {
+    var cur = isOpen() && idx >= 0 ? items[idx].photo : null;
+    var old = idx;
+    refresh();
+    if (!cur) return;
+    var i = items.findIndex(function (it) { return it.photo === cur; });
+    if (i !== -1) {
+      idx = i;
+      prev.disabled = (i === 0);
+      next.disabled = (i === items.length - 1);
+    } else if (items.length) {
+      show(Math.min(old, items.length - 1), true);
+    } else {
+      close();
+    }
+  }
+
+  // A native confirm() for an action taken in the lightbox (trash.js). Browsers
+  // drop fullscreen to show the dialog, and the fullscreenchange handler below
+  // would take that for an Esc and dismiss the lightbox; `dialogAt` tells it
+  // not to (it re-enters fullscreen instead, if it still can).
+  var dialogAt = 0;
+  function confirmDialog(msg) {
+    var fs = !!document.fullscreenElement;
+    var ok = confirm(msg);
+    if (fs) dialogAt = Date.now();
+    return ok;
+  }
+
   // The close/nav controls start hidden (open() adds `.idle`); a mouse/pen move
   // or a tap reveals them, after which they auto-hide again after 2s of
   // inactivity. Keyboard navigation and swipes deliberately do NOT reveal them.
@@ -123,10 +157,21 @@ function initLightbox() {
     render();
   }
 
-  // The top-left action buttons (Tag / Move / Yandex), dispatched by data-act.
+  // The top-left action buttons (Tag / Move / Delete / Yandex), dispatched by
+  // data-act.
   function infoAction(act) {
     if (act === 'tags' || act === 'move') picker.toggle(act);
+    else if (act === 'trash') trashCurrent();
     else if (act === 'yandex') yandexSearch();
+  }
+
+  // Move the current item to the trash (🗑 / the Delete key) — trash.js
+  // confirms, then calls back into itemsChanged.
+  function trashCurrent() {
+    var p = core.photo();
+    if (!p) return;
+    if (slideshow.panelOpen()) slideshow.setPanel(false);
+    trashPhotos([p]);
   }
 
   // Reverse-image-search the current photo on Yandex (the lightbox 🔍 button). The
@@ -367,6 +412,12 @@ function initLightbox() {
   document.addEventListener('fullscreenchange', function () {
     if (document.fullscreenElement || !isOpen()) return;
     if (fsToggling) { fsToggling = false; return; }
+    // Dropped for a confirm() (see confirmDialog), not by the user: get it back
+    // (allowed while the gesture that led to the dialog is still recent). The
+    // exit's event arrives right after the dialog closes; one shot, so a
+    // browser that kept fullscreen doesn't make a later Esc re-enter it.
+    // (Not covered by the e2e suite: headless Chromium keeps fullscreen.)
+    if (Date.now() - dialogAt < 1000) { dialogAt = 0; enterFullscreen(); return; }
     setTimeout(function () {
       if (isOpen() && !document.fullscreenElement && !document.hidden && document.hasFocus()) {
         // In fullscreen the browser swallows the Esc keydown to exit; that Esc
@@ -573,6 +624,7 @@ function initLightbox() {
     // `v` as in `mv` — `m` is taken by video mute (the convention everywhere).
     else if (e.key === 'v' || e.key === 'V') { e.preventDefault(); picker.toggle('move'); }
     else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); picker.toggle('goto'); }
+    else if (e.key === 'Delete') { e.preventDefault(); trashCurrent(); }
     else if (e.key === 's' || e.key === 'S') { e.preventDefault(); slideshow.toggle(); }
     else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
     // +/- zoom the image toward the viewport center (like Ctrl+wheel toward the
@@ -590,10 +642,12 @@ function initLightbox() {
   // `photoChanged(id)`: photo `id`'s data changed (a tag edit or move, possibly
   // made from the grid or by an undo) — re-render the info panel if it shows it.
   // `jumpToAlbum(url)`: close the lightbox and go to that album (the picker's
-  // Go to album, while the lightbox is open).
+  // Go to album, while the lightbox is open). `itemsChanged()`: grid items were
+  // trashed or restored. `confirm(msg)`: a confirm() that doesn't cost the
+  // lightbox its fullscreen (usable whether or not it's open).
   LB = {
     isOpen: isOpen, dismiss: dismiss, refresh: refresh, autoplay: autoplay,
-    jumpToAlbum: jumpToAlbum,
+    jumpToAlbum: jumpToAlbum, itemsChanged: itemsChanged, confirm: confirmDialog,
     photoChanged: function (id) { info.renderIfShowing(id); }
   };
 }

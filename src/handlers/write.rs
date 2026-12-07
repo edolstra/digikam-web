@@ -10,7 +10,7 @@ use axum::http::StatusCode;
 use axum::Json;
 use rusqlite::{OptionalExtension, TransactionBehavior};
 
-use super::{load_image, run_blocking, INTERNAL_TAG_ROOT};
+use super::{load_image, require_writes, run_blocking, INTERNAL_TAG_ROOT};
 use crate::db::{image_abs_path, AppState, PooledConn};
 use crate::error::{AppError, AppResult};
 use crate::models::PatchPhoto;
@@ -40,11 +40,7 @@ pub async fn patch_photo(
     Path(id): Path<i64>,
     Json(patch): Json<PatchPhoto>,
 ) -> AppResult<StatusCode> {
-    if !state.allow_writes {
-        return Err(AppError::Forbidden(
-            "writes are disabled; start the server with --allow-writes".into(),
-        ));
-    }
+    require_writes(&state)?;
     if patch.rating.is_none()
         && patch.tags_add.is_empty()
         && patch.tags_remove.is_empty()
@@ -262,7 +258,7 @@ fn move_all(files: &[(PathBuf, PathBuf)]) -> AppResult<()> {
 
 /// Move already-moved `(from, to)` pairs back, last first (best effort: a
 /// failure is logged, as the request is failing anyway).
-fn undo_moves(files: &[(PathBuf, PathBuf)]) {
+pub(super) fn undo_moves(files: &[(PathBuf, PathBuf)]) {
     for (from, to) in files.iter().rev() {
         if let Err(e) = move_no_clobber(to, from) {
             tracing::error!(file = %to.display(), error = %e, "could not move file back");
@@ -279,7 +275,7 @@ fn undo_moves(files: &[(PathBuf, PathBuf)]) {
 ///
 /// Filesystems without hard links (FAT/exFAT, some network mounts) fall back to
 /// a checked `rename`, which narrows the race but can't close it.
-fn move_no_clobber(from: &std::path::Path, to: &std::path::Path) -> io::Result<()> {
+pub(super) fn move_no_clobber(from: &std::path::Path, to: &std::path::Path) -> io::Result<()> {
     match fs::hard_link(from, to) {
         Ok(()) => {
             if let Err(e) = fs::remove_file(from) {
@@ -307,7 +303,7 @@ fn move_no_clobber(from: &std::path::Path, to: &std::path::Path) -> io::Result<(
 /// Map a failed move to a client-facing error: an existing file at the target,
 /// a cross-filesystem move, or a source file missing on disk is a 409 (the
 /// request conflicts with the state of the world), anything else is a 500.
-fn move_error(e: io::Error, from: &std::path::Path, to: &std::path::Path) -> AppError {
+pub(super) fn move_error(e: io::Error, from: &std::path::Path, to: &std::path::Path) -> AppError {
     match e.kind() {
         ErrorKind::AlreadyExists => AppError::Conflict(format!(
             "a file named \"{}\" already exists in the target album",

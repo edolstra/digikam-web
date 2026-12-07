@@ -176,6 +176,8 @@ const SCRIPT: &str = concat!(
     "\n",
     include_str!("web/picker.js"),
     "\n",
+    include_str!("web/trash.js"),
+    "\n",
     include_str!("web/lightbox.js"),
     "\n",
     include_str!("web/lightbox-info.js"),
@@ -230,7 +232,7 @@ fn page_html(title: &str, body: Markup) -> Markup {
                 div.lightbox id="lightbox" {
                     button.close aria-label="Close" { "×" }
                     // Top-left action row: the ⓘ info toggle plus the per-photo
-                    // operations (same as the t / v keys; Yandex lives only
+                    // operations (same as the t / v / Delete keys; Yandex lives only
                     // here, hidden for videos). One uniform row of buttons.
                     div.lb-actions {
                         button.info aria-label="Image info" title="Image info (i)" { "ⓘ" }
@@ -260,6 +262,7 @@ fn page_html(title: &str, body: Markup) -> Markup {
                         }
                         button.lb-act.lb-act-tags data-act="tags" title="Edit tags (t)" { "🏷 Tag" }
                         button.lb-act.lb-act-move data-act="move" title="Move to album (v)" { "📂 Move" }
+                        button.lb-act.lb-act-trash data-act="trash" title="Move to trash (Del)" { "🗑 Delete" }
                         button.lb-act.lb-act-yandex data-act="yandex" title="Reverse image search on Yandex" { "🔍 Yandex" }
                     }
                     button.nav.prev aria-label="Previous" { "‹" }

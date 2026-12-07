@@ -131,6 +131,9 @@ h2 { font-size: 1rem; margin: 1.5rem 0 0.5rem; padding-bottom: 0.25rem;
                  font: inherit; font-size: 0.9rem; text-align: center; cursor: pointer; }
 .albums-toggle[hidden] { display: none; }
 .grid { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; }
+/* Trashed items (trash.js) are hidden, not removed, so an undo brings them back
+   in place; so is a day group (its heading + grid) with nothing left in it. */
+.grid .tile.trashed, #photos .trashed-group { display: none; }
 /* A grid item (grid.js): a box around the thumbnail (+ the selection-mode
    checkbox). No callout / text selection: a long press enters selection mode. */
 .grid .tile { position: relative; height: 200px; flex: none; cursor: pointer;

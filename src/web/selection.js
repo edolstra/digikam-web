@@ -1,8 +1,8 @@
 // ===== Selection mode (multi-selection in the grid) ==========================
 // Long-pressing a grid item (or `x`) enters selection mode: every grid item
 // shows a checkbox, and the navbar's breadcrumb gives way to the selection bar
-// (✕, "N selected", All, None, Tag, Move — the last two open the shared picker,
-// picker.js, on all checked items). Clicking an item still opens the lightbox;
+// (✕, "N selected", All, None, Tag, Move — these two open the shared picker,
+// picker.js, on all checked items — and Delete, trash.js). Clicking an item still opens the lightbox;
 // closing it comes back to the grid, still in selection mode. Leaving the mode
 // (Esc / ✕ / `x`) keeps the checks, so re-entering shows them again; a
 // navigation (render()) clears them.
@@ -45,11 +45,12 @@ function initSelection() {
   var noneBtn = barButton('sel-none', 'None', '', 'Select none', selectNone);
   var tagBtn = barButton('sel-tags', '🏷', 'Tag', 'Tag the selected items (t)', function () { openPicker('tags'); });
   var moveBtn = barButton('sel-move', '📂', 'Move', 'Move the selected items (v)', function () { openPicker('move'); });
-  bar.append(exitBtn, countEl, allBtn, noneBtn, tagBtn, moveBtn);
+  var trashBtn = barButton('sel-trash', '🗑', 'Delete', 'Move the selected items to the trash (Del)', trashChecked);
+  bar.append(exitBtn, countEl, allBtn, noneBtn, tagBtn, moveBtn, trashBtn);
 
   function update() {
     countEl.textContent = count + ' selected';
-    noneBtn.disabled = tagBtn.disabled = moveBtn.disabled = !count;
+    noneBtn.disabled = tagBtn.disabled = moveBtn.disabled = trashBtn.disabled = !count;
   }
   function setMode(v) {
     on = v;
@@ -98,6 +99,11 @@ function initSelection() {
     var photos = checkedPhotos();
     if (!photos.length) { toast('Nothing selected'); return; }
     PICKER.open(mode, photos);
+  }
+  function trashChecked() {
+    var photos = checkedPhotos();
+    if (!photos.length) { toast('Nothing selected'); return; }
+    trashPhotos(photos);
   }
 
   // ----- Long press -----
@@ -168,7 +174,8 @@ function initSelection() {
   // In the grid (not with the lightbox or the picker open, not while typing):
   // `x` toggles the mode; Space toggles the keyboard-cursor item (entering the
   // mode; Shift+Space: a range); in the mode, Ctrl+A checks all, `t` / `v` open
-  // Tag / Move, Esc leaves. Capture phase, so it sees an Esc before the navbar
+  // Tag / Move, Delete trashes the checked items, Esc leaves. Outside the mode,
+  // Delete trashes the keyboard-cursor item (a photo or video, not a sub-album). Capture phase, so it sees an Esc before the navbar
   // dropdowns' own handler closes them — an Esc that closes a menu doesn't
   // also leave the mode.
   document.addEventListener('keydown', function (e) {
@@ -192,6 +199,13 @@ function initSelection() {
     }
     else if (on && (k === 't' || k === 'T')) { e.preventDefault(); openPicker('tags'); }
     else if (on && (k === 'v' || k === 'V')) { e.preventDefault(); openPicker('move'); }
+    else if (k === 'Delete') {
+      if (on) { e.preventDefault(); trashChecked(); }
+      else if (selected && selected.isConnected && selected.matches(TILE_SEL)) {
+        e.preventDefault();
+        trashPhotos([selected._photo]);
+      }
+    }
     else if (on && k === 'Escape' && !document.querySelector('.menu-dropdown.open')) {
       e.preventDefault();
       setMode(false);
@@ -205,6 +219,16 @@ function initSelection() {
       cancelPress();
       checked = {}; count = 0; anchor = null;
       setMode(false);
+    },
+    // Items left the grid (trashed): drop their checks. The mode stays on.
+    forget: function (ids) {
+      ids.forEach(function (id) {
+        if (!checked[id]) return;
+        delete checked[id]; count--;
+        if (gridTiles[id]) gridTiles[id].classList.remove('checked');
+      });
+      if (ids.indexOf(anchor) !== -1) anchor = null;
+      update();
     }
   };
 }

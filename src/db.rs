@@ -250,6 +250,28 @@ pub fn image_abs_path(root: &AlbumRoot, relative_path: &str, name: &str) -> Path
     p
 }
 
+/// The inverse of [`image_abs_path`]: split an absolute file path under `root`
+/// into the album's `relativePath` (`"/"` for the root album) and the file
+/// name. `None` if the path isn't strictly inside the root, or isn't UTF-8
+/// (Digikam's paths are text).
+pub fn split_abs_path(root: &AlbumRoot, path: &Path) -> Option<(String, String)> {
+    let rel = path.strip_prefix(&root.base).ok()?;
+    let name = rel.file_name()?.to_str()?.to_string();
+    let dir = rel.parent()?;
+    let mut relative_path = String::new();
+    for c in dir.components() {
+        let std::path::Component::Normal(c) = c else {
+            return None;
+        };
+        relative_path.push('/');
+        relative_path.push_str(c.to_str()?);
+    }
+    if relative_path.is_empty() {
+        relative_path.push('/');
+    }
+    Some((relative_path, name))
+}
+
 /// Build the user-facing display path for an album, e.g. `/Photos/Lego`.
 pub fn album_display_path(root: &AlbumRoot, relative_path: &str) -> String {
     let rel = relative_path.trim_start_matches('/');
@@ -318,5 +340,18 @@ mod tests {
         );
         assert_eq!(album_display_path(&root, "/Lego"), "/Photos/Lego");
         assert_eq!(album_display_path(&root, "/"), "/Photos");
+
+        let split = |p: &str| split_abs_path(&root, Path::new(p));
+        assert_eq!(
+            split("/home/eelco/Images/Photos/Lego/Porsche911/img_1.jpg"),
+            Some(("/Lego/Porsche911".into(), "img_1.jpg".into()))
+        );
+        assert_eq!(
+            split("/home/eelco/Images/Photos/img_1.jpg"),
+            Some(("/".into(), "img_1.jpg".into()))
+        );
+        assert_eq!(split("/home/eelco/Images/Other/img_1.jpg"), None);
+        assert_eq!(split("/home/eelco/Images/Photos"), None);
+        assert_eq!(split("/home/eelco/Images/Photos/a/../b.jpg"), None);
     }
 }

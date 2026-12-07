@@ -1,5 +1,6 @@
 mod config;
 mod db;
+mod dtrash;
 mod error;
 mod fixture;
 mod handlers;
@@ -109,14 +110,20 @@ async fn main() -> Result<()> {
 /// `/api`, the SPA shell + static assets at the root, the `/random` redirect, and
 /// the request-logging `TraceLayer`. Shared by `main` and the integration tests.
 pub(crate) fn build_router(state: AppState) -> Router {
-    use handlers::{bookmarks, browse, detail, media, write};
+    use handlers::{bookmarks, browse, detail, media, trash, write};
 
     let api = Router::new()
         .route("/health", get(handlers::health))
         .route("/photos", get(browse::list_photos))
         .route(
             "/photos/{id}",
-            get(detail::get_photo).patch(write::patch_photo),
+            get(detail::get_photo)
+                .patch(write::patch_photo)
+                .delete(trash::trash_photo),
+        )
+        .route(
+            "/photos/{id}/restore",
+            axum::routing::post(trash::restore_photo),
         )
         .route("/photos/{id}/file", get(media::get_photo_file))
         .route("/photos/{id}/reverse-search", get(media::reverse_search))
