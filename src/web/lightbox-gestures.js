@@ -15,9 +15,11 @@ function initLightboxGestures(core) {
   var sx = 0, sy = 0;     // one-finger gesture start (swipe / pan)
   var gesture = null;     // active touch sequence: {mode:'swipe'|'pan'|'pinch', …}
   var multiTouch = false; // a 2nd finger joined this sequence (suppresses swipe)
-  var lastTapTime = 0;    // for double-tap detection
-  var lastTouch = 0;      // last touchend time, to ignore the ghost mouse events
-                          // (mousedown/dblclick) the browser synthesizes after a tap
+  // (Event timeStamps count from page load: starting these at 0 would take a
+  // tap in the page's first moments for the second of a double tap.)
+  var lastTapTime = -Infinity; // for double-tap detection
+  var lastTouch = -Infinity;   // last touchend time, to ignore the ghost mouse events
+                               // (mousedown/dblclick) the browser synthesizes after a tap
 
   // Pinch-zoom applies only to images (videos keep their native controls).
   function zoomable() { return core.activeEl() === img; }
@@ -125,7 +127,7 @@ function initLightboxGestures(core) {
     // Detected before the zoom guard below so it works while zoomed.
     if (!moved && !wasMulti && zoomable() && e.target === img && core.onMedia(t.clientX, t.clientY)) {
       if (e.timeStamp - lastTapTime < 300) {
-        lastTapTime = 0;
+        lastTapTime = -Infinity;
         if (scale > 1) resetZoom(); else zoomTo(2, t.clientX, t.clientY);
         core.suppressClick = true;
         return;
@@ -148,8 +150,12 @@ function initLightboxGestures(core) {
     // that album; a tap on the panel itself just keeps it (none count as an
     // off-media letterbox close). The synthetic click is swallowed below.
     if (e.target.closest('.slideshow-btn')) { core.slideshow.setPanel(true); core.suppressClick = true; return; }
-    var act = e.target.closest('.lb-act');
-    if (act) { core.infoAction(act.dataset.act); core.suppressClick = true; return; }
+    // An action button (Tag, Move, Delete, Yandex) is left to the tap's own
+    // click, which reaches the button's click handler (lightbox.js). Acting
+    // here instead would open its modal — the picker, or a confirmation —
+    // before that click is dispatched, and the click would then land on the
+    // modal's full-screen backdrop, which closes it again.
+    if (e.target.closest('.lb-act')) return;
     if (e.target.closest('.info')) { core.info.toggle(); core.suppressClick = true; return; }
     if (e.target.closest('#lb-info')) {
       var star = e.target.closest('.rate-star');
